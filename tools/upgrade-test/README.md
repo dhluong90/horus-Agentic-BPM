@@ -40,3 +40,12 @@ did not start, a seed call was refused). Host logs of both builds are kept in th
 
 To extend it: add seed data in `seed()`, record its rows in `ROW_QUERIES` or `snapshot()`, and add a check in `verify()`
 under the next `UPG-` id.
+
+## Rollback drill
+
+`tools/upgrade-test/run.sh --rollback [OLD_REF]` runs `rollback_test.py` on the same two builds (#665, R13). Migrations only
+go forward, so it drills the documented way back, a restore of the backup taken before the upgrade: seed the old build, `pg_dump`,
+upgrade and write new work, try the old build on the upgraded database (RB-01), restore the backup into a fresh database and
+start the old build on it, then check that the data equals the backup (RB-02), reads through the API (RB-03) and that the
+pending approval, tasks, messages and timers carry on (RB-04 to RB-08). The outcome is in
+[docs/DISASTER-RECOVERY.md](../../docs/DISASTER-RECOVERY.md#roll-back-a-bad-release). It runs in `upgrade-test.yml` after the upgrade check.

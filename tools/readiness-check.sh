@@ -29,6 +29,19 @@ run_state() { # workflow file -> success | failure | none | unknown (latest run 
   local c; c=$(gh run list --workflow="$1" --branch main --limit 1 --json conclusion -q '.[0].conclusion' 2>/dev/null)
   echo "${c:-none}"
 }
+# run_after FILE WORKFLOW: the latest main run of WORKFLOW, but only when its commit already contains the commit that
+# added FILE: success | failure | cancelled | none | unknown | stale (the run predates the evidence, so it proves nothing)
+run_after() {
+  [ "$HAVE_GH" = 1 ] || { echo unknown; return; }
+  local info c sha add
+  info=$(gh run list --workflow="$2" --branch main --limit 1 --json conclusion,headSha -q '.[0] | "\(.conclusion) \(.headSha)"' 2>/dev/null)
+  [ -z "$info" ] && { echo none; return; }
+  c="${info% *}"; sha="${info#* }"
+  add=$(git log --diff-filter=A --format=%H -1 -- "$1")
+  if [ -n "$add" ] && git cat-file -e "$sha^{commit}" 2>/dev/null && git merge-base --is-ancestor "$add" "$sha" 2>/dev/null; then
+    echo "${c:-none}"
+  else echo stale; fi
+}
 # item ID "label" "PRs" "workflow" "files..." : pass only if PRs merged, files exist and the latest main run succeeded
 wf_item() {
   local id="$1" label="$2" prs="$3" wf="$4" extra="$5"; shift 5
@@ -46,19 +59,42 @@ if ! have_files perf/baseline.json perf/LoadHarness.java perf/check_regression.p
 elif [ "$S" != "PRs merged" ]; then row R1 pending "Load baselines (#656, PR 680)" "$S"
 else
   MED=$(python3 - <<'PY'
-import json
+# Recompute the median from the three runs and compare it with the recorded one; never trust the "median" key alone.
+import json, statistics, subprocess, sys, tempfile
 d = json.load(open("perf/baseline.json"))
-runs = d.get("runs")
-ok = isinstance(runs, list) and len(runs) == 3 and isinstance(d.get("median"), dict) and d["median"]
-print("ok" if ok else "no")
+runs, med = d.get("runs"), (d.get("median") or {}).get("operations")
+if not (isinstance(runs, list) and len(runs) == 3 and isinstance(med, dict) and med):
+    print("no: needs three runs and a median object"); sys.exit()
+names = set(med)
+if any(set(r.get("operations", {})) != names for r in runs):
+    print("no: the runs do not all measure the operations of the median"); sys.exit()
+errors = sum(r["operations"][n]["errors"] for r in runs for n in names)
+if errors:
+    print("no: %d errors in the recorded runs" % errors); sys.exit()
+for n in names:
+    for f in ("perSecond", "p50Ms", "p95Ms", "p99Ms"):
+        want = statistics.median(r["operations"][n][f] for r in runs)
+        if abs(med[n][f] - want) > 0.01 * max(abs(want), 1):
+            print("no: median of %s %s is %s, recorded %s" % (n, f, want, med[n][f])); sys.exit()
+if d.get("operations") != med:
+    print("no: operations (read by check_regression.py) is not the median"); sys.exit()
+# the median itself must pass the regression check as a run
+with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as t:
+    json.dump({"threads": d["threads"], "operations": med}, t)
+if subprocess.run([sys.executable, "perf/check_regression.py", t.name], capture_output=True).returncode != 0:
+    print("no: the median does not pass perf/check_regression.py"); sys.exit()
+tp = min(med[n]["perSecond"] for n in names)
+print("ok: median of 3 runs recomputed (%d operations, 0 errors); rule.evaluate %s/s p95 %s ms; process.start %s/s p95 %s ms"
+      % (len(names), med["rule.evaluate"]["perSecond"], med["rule.evaluate"]["p95Ms"],
+         med["process.start"]["perSecond"], med["process.start"]["p95Ms"]))
 PY
 )
-  if [ "$MED" = ok ]; then
+  if [ "${MED%%:*}" = ok ]; then
     R=$(run_state perf-smoke.yml)
-    if [ "$R" = success ]; then row R1 pass "Load baselines (#656, PR 680)" "three runs and median recorded; perf-smoke.yml latest main run: success"
-    elif [ "$R" = none ] || [ "$R" = unknown ]; then row R1 pending "Load baselines (#656, PR 680)" "perf-smoke.yml has no run on main yet ($R)"
+    if [ "$R" = success ]; then row R1 pass "Load baselines (#656, PR 680)" "${MED#ok: }; perf-smoke.yml latest main run: success"
+    elif [ "$R" = none ] || [ "$R" = unknown ]; then row R1 pending "Load baselines (#656, PR 680)" "${MED#ok: }; perf-smoke.yml has no run on main yet ($R)"
     else row R1 fail "Load baselines (#656, PR 680)" "perf-smoke.yml latest main run: $R"; fi
-  else row R1 pending "Load baselines (#656, PR 680)" "baseline.json has no \"runs\" (three) with a \"median\" object"; fi
+  else row R1 pending "Load baselines (#656, PR 680)" "baseline.json: ${MED#no: }"; fi
 fi
 
 # R2 Upgrade from 1.0.0 (#658, PR 683) with the legacy seal scope (PR 692)
@@ -144,9 +180,101 @@ PY
   else row R12 pass "Secrets and key rotation" "$R12D; PRs $R12P merged; every link and anchor resolves"; fi
 fi
 
-# R13 and R14 pilot-scope gaps: pending until the owner or architect marks each covered elsewhere or out of scope
-row R13 pending "Rollback of a bad release" "beyond the 1.0.0 upgrade test; no evidence"
-row R14 pending "Multi-tenant isolation test result" "no evidence linked; state covered elsewhere or out of scope"
+# R13 Rollback of a bad release (#665): forward-only migrations, so the drill upgrades, tries the naive rollback and restores the backup
+MISSING=""; LBL="Rollback of a bad release (#665)"
+CHK=$(python3 - <<'PY'
+import re
+t = open("tools/upgrade-test/rollback_test.py").read()
+ids = sorted(set(re.findall(r"RB-\d\d", t)))
+doc = open("docs/DISASTER-RECOVERY.md").read()
+sec = doc.split("## Roll back a bad release", 1)
+missing = [i for i in ids if len(sec) < 2 or i not in sec[1]]
+wf = open(".github/workflows/upgrade-test.yml").read()
+if len(sec) < 2: print("no: docs/DISASTER-RECOVERY.md has no section \"Roll back a bad release\"")
+elif missing: print("no: the section does not describe " + ", ".join(missing))
+elif "run.sh --rollback" not in wf: print("no: upgrade-test.yml does not run the drill")
+else: print("ok: rollback_test.py (%d checks, %s to %s) run by upgrade-test.yml, outcome documented" % (len(ids), ids[0], ids[-1]))
+PY
+)
+if ! have_files tools/upgrade-test/rollback_test.py tools/upgrade-test/run.sh docs/DISASTER-RECOVERY.md .github/workflows/upgrade-test.yml; then row R13 pending "$LBL" "missing:$MISSING"
+elif [ "${CHK%%:*}" != ok ]; then row R13 pending "$LBL" "${CHK#no: }"
+else
+  R=$(run_after tools/upgrade-test/rollback_test.py upgrade-test.yml)
+  case "$R" in
+    success) row R13 pass "$LBL" "${CHK#ok: }; upgrade-test.yml latest main run: success";;
+    failure|cancelled|timed_out) row R13 fail "$LBL" "upgrade-test.yml latest main run: $R";;
+    *) row R13 pending "$LBL" "${CHK#ok: }; no main run of upgrade-test.yml since the drill was added ($R)";;
+  esac
+fi
+
+# R14 Multi-tenant isolation (#665): each named test must exist in its file; the new REST test spans rules, decisions, processes, tasks and incidents
+MISSING=""; LBL="Multi-tenant isolation test result (#665)"
+IT=examples/rule-and-process/src/test/java/io/github/dhluong90/bpm/examples/ruleandprocess
+RP=rule-engine/rule-engine-postgres/src/test/java/io/github/dhluong90/bpm/rules/postgres
+CHK=$(python3 - <<PY
+import os
+evidence = """
+$IT/TenantIsolationRestIT.java::TR_TEN_01_rules_bank_b_cannot_read_evaluate_request_approve_or_retire_a_bank_a_rule_set
+$IT/TenantIsolationRestIT.java::TR_TEN_01_decisions_bank_b_cannot_read_explain_replay_or_search_a_bank_a_decision
+$IT/TenantIsolationRestIT.java::TR_TEN_01_processes_bank_b_cannot_read_cancel_or_correlate_into_a_bank_a_instance
+$IT/TenantIsolationRestIT.java::TR_TEN_01_tasks_bank_b_cannot_list_read_claim_reassign_or_complete_a_bank_a_task
+$IT/TenantIsolationRestIT.java::TR_TEN_01_incidents_bank_b_cannot_list_read_retry_or_resolve_a_bank_a_incident
+$IT/TenantIsolationRestIT.java::TR_TEN_01_bank_a_cannot_see_bank_bs_rule_set_decision_or_definition
+$IT/TenantIsolationRestIT.java::TR_TEN_01_a_tenant_header_naming_the_other_tenant_is_403_on_every_surface
+$IT/TenantIsolationRestIT.java::TR_TEN_01_control_bank_a_reads_its_own_objects_so_an_empty_answer_for_bank_b_means_isolation
+$IT/ProcessRestApiIT.java::TR_TEN_01_another_tenant_cannot_read_list_or_cancel_an_instance_and_nothing_is_written
+$IT/TaskLifecycleIT.java::PRE_051_another_tenant_cannot_read_claim_unclaim_or_complete_a_task_and_nothing_is_written
+$IT/TenantSwitchIsolationIT.java::PRE_038_after_a_switch_to_bank_b_the_bank_a_instance_is_404_and_nothing_is_written
+$IT/TenantSwitchIsolationIT.java::RLE_018_after_a_switch_to_bank_b_the_bank_a_rule_set_is_404_and_nothing_is_written
+$IT/EmbeddedEntryPointIsolationIT.java::TR_TEN_01_the_process_engine_claimed_the_entry_point_at_start_up_and_a_host_is_refused
+$RP/RuleEnginePostgresIT.java::TR_TEN_01_another_tenant_neither_sees_nor_evaluates_the_rule_set
+$RP/RuleEnginePostgresIT.java::RLE_016_a_version_of_another_tenant_is_404_version_not_found
+$RP/EffectiveDatesAndReplayPostgresIT.java::RLE_008_replay_of_another_tenants_decision_is_not_found_and_writes_nothing
+bpm-host-metadata/src/test/java/io/github/dhluong90/bpm/host/autoconfigure/TenantSwitchingTest.java::
+cockpit/web/src/app/tenant/tenantFetch.test.ts::CKP_022_a_selected_tenant_is_sent_as_x_tenant_id_and_none_sends_no_header
+cockpit/web/src/app/tenant/tenantFetch.test.ts::CKP_022_tenant_switcher_allowed_tenants_only_a_refusal_is_reported_with_its_reference
+""".split()
+bad = []
+for e in evidence:
+    path, name = e.split("::")
+    try: ok = name in open(path).read()
+    except OSError: ok = False
+    if not ok: bad.append(os.path.basename(path) + (("::" + name) if name else ""))
+if bad: print("no: not found: " + ", ".join(bad))
+else: print("ok: %d named tests found in %d files (rules, decisions, processes, tasks, incidents, tenant switch, cockpit)" % (len(evidence), len({e.split('::')[0] for e in evidence})))
+PY
+)
+# The file existing is not enough: ci.yml must run it. The step that runs the Spring Boot 4.x tests must be an
+# unrestricted `verify` (no -pl, -Dit.test, -Dtest, -DskipITs, -DskipTests, -Dgroups), and the poms must put the
+# module that holds the test in the reactor and not skip its integration tests.
+if [ "${CHK%%:*}" = ok ]; then
+  WIRE=$(python3 - <<'WIREPY'
+import re
+ci = open(".github/workflows/ci.yml").read()
+m = re.search(r"- name: Build, unit and ArchUnit tests, Testcontainers integration tests[^\n]*\n(?:[ ]+if:[^\n]*\n)?[ ]+run:[ ]*([^\n]*)", ci)
+if not m: print("no: ci.yml has no step that runs the Spring Boot 4.x tests"); raise SystemExit
+cmd = m.group(1)
+if not re.search(r"\bverify\b", cmd) or re.search(r"-pl\b|-Dit\.test|-Dtest\b|-DskipITs|-DskipTests|-Dgroups|failsafe\.skip|-Dit\.skip", cmd):
+    print("no: the ci.yml verify step is restricted (" + cmd.strip() + "), so TenantIsolationRestIT may not run"); raise SystemExit
+root = open("pom.xml").read(); ex = open("examples/pom.xml").read(); mod = open("examples/rule-and-process/pom.xml").read()
+if "<module>examples</module>" not in root or "<module>rule-and-process</module>" not in ex:
+    print("no: the module of TenantIsolationRestIT is not in the reactor that ci.yml verifies"); raise SystemExit
+if re.search(r"skipITs|failsafe\.skip|<skip>true", mod):
+    print("no: examples/rule-and-process/pom.xml skips integration tests"); raise SystemExit
+print("ok: ci.yml runs an unrestricted mvn verify over a reactor that contains the test")
+WIREPY
+)
+  case "$WIRE" in ok:*) CHK="$CHK; ${WIRE#ok: }";; *) CHK="$WIRE";; esac
+fi
+if [ "${CHK%%:*}" != ok ]; then row R14 pending "$LBL" "${CHK#no: }"
+else
+  R=$(run_after $IT/TenantIsolationRestIT.java ci.yml)
+  case "$R" in
+    success) row R14 pass "$LBL" "${CHK#ok: }; ci.yml latest main run: success";;
+    failure|cancelled|timed_out) row R14 fail "$LBL" "ci.yml latest main run: $R";;
+    *) row R14 pending "$LBL" "${CHK#ok: }; no main run of ci.yml since the test was added ($R)";;
+  esac
+fi
 
 # R15 Audit and retention configuration: documented, but the retention figures are the owner's decision D2
 if have_files docs/AUDIT-AND-RETENTION.md; then row R15 decision "Audit and retention configuration" "docs/AUDIT-AND-RETENTION.md written; retention figures wait for D2"

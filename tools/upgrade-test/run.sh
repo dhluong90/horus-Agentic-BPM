@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Upgrade test from a released version to the checkout (#658).
 #
-#   tools/upgrade-test/run.sh [OLD_REF]      OLD_REF defaults to v1.0.0 (a tag or a commit of this repository)
+#   tools/upgrade-test/run.sh [OLD_REF]             OLD_REF defaults to v1.0.0 (a tag or a commit of this repository)
+#   tools/upgrade-test/run.sh --rollback [OLD_REF]  the rollback drill instead (#665, R13): upgrade, then back out
 #
 # Builds the example host examples/rule-and-process from OLD_REF in a temporary worktree and from the checkout,
 # then runs tools/upgrade-test/upgrade_test.py, which seeds the old build's database and starts the new build on it.
@@ -10,6 +11,8 @@
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 
+SCRIPT=upgrade_test.py
+if [ "${1:-}" = "--rollback" ]; then SCRIPT=rollback_test.py; shift; fi
 OLD_REF="${1:-v1.0.0}"
 git rev-parse --verify --quiet "$OLD_REF^{commit}" >/dev/null || { echo "upgrade-test: $OLD_REF is not in this clone; run git fetch --tags" >&2; exit 2; }
 
@@ -36,4 +39,4 @@ NEW_JAR="$(jar "$PWD")"
 cp "$OLD_JAR" "$WORK/old.jar"
 
 echo "upgrade-test: logs in $LOGS"
-python3 tools/upgrade-test/upgrade_test.py --old-jar "$WORK/old.jar" --new-jar "$NEW_JAR" --logs "$LOGS"
+python3 "tools/upgrade-test/$SCRIPT" --old-jar "$WORK/old.jar" --new-jar "$NEW_JAR" --logs "$LOGS"

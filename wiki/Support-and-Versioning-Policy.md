@@ -78,6 +78,8 @@ Example: 1.2.0 deprecates a property on 1 March 2027. It is read in 1.3.0 and ev
 - **An older 1.x minor** is not named as supported. Whether it receives security fixes, and for how long, is to be decided by the maintainers.
 - **Long-term support (LTS):** none is offered today. Not decided.
 
+**Rollback.** Rollback means restoring from backup. Running an older build against a migrated schema is not supported: migrations only go forward, and today the old build on an upgraded database starts but fails with `500` when it approves a rule set version. Take a backup before every upgrade and restore it to go back. See [[Operations runbook|Operations-Runbook]], "Roll back a release", the restore drill ([`deploy/dr/drill.sh`](https://github.com/dhluong90/horus-Agentic-BPM/blob/main/deploy/dr/drill.sh), #690) and the rollback test ([`rollback_test.py`](https://github.com/dhluong90/horus-Agentic-BPM/blob/main/tools/upgrade-test/rollback_test.py), R13).
+
 A host upgrades by changing the version of `bpm-bom`. Run the checks in the [[Operations runbook|Operations-Runbook]], "Upgrade to a later release", on a copy of production data first.
 
 ## Security fixes

@@ -69,6 +69,25 @@ Read these numbers as follows.
 - **RTO** is dominated by how long your database takes to restore. The drill database is tiny, so restore is 0.4 s; the engines' own part (host start) is 6.3 s. The figure for your data is not the drill's: size it as below.
 - The timer fires about 34 s after the first decision because it was due a minute after it was set, and the restore was quick. A timer that came due while the database was down fires on the first scan after the restore.
 
+## Roll back a bad release
+
+The migrations only go forward: there is no down script, and a release that has run its migrations cannot be undone by starting the earlier images. The supported way back is the one above: take a backup before every upgrade and, if the release is bad, restore it and start the previous release's images on the restored database. Work written after the backup is lost, so the recovery point of a rollback is the time of that backup.
+
+`tools/upgrade-test/run.sh --rollback` drills it (about nine minutes, nightly in `upgrade-test.yml`; it needs Docker, Maven, Java 21 and Python 3). It seeds the previous release (v1.0.0), takes a `pg_dump -Fc`, upgrades to the build under test and writes new work, tries the naive rollback, then restores the backup and starts the previous release on it. Result on 29 November 2026, v1.0.0 and the build at `a8bd9a817`, 32 of 32 checks:
+
+| Id | What is checked | Result |
+|---|---|---|
+| RB-01 | The previous release started on the upgraded database changes no row and reads the old and the new data | It starts and reads. A decision evaluates. Approving a rule set version fails with `500`: the database refuses the write (`rle_version_approval_seal_check`), so nothing is corrupted, but the release cannot work normally. Do not run the old images on an upgraded database |
+| RB-02 | After the restore, every audit and decision row, the instances, the tasks and the migration history equal those of the backup | Equal; the new migration versions are gone; the work done after the backup is gone |
+| RB-03 | The restored data is readable through the API | 14 logged decisions read back with the outputs they had; the version in force serves |
+| RB-04 | An approval pending at the backup completes | It does, with the previous release's rules |
+| RB-05 | Tasks waiting at the backup complete (one was claimed) | They do, and the host's records follow |
+| RB-06 | Orders waiting for a message at the backup receive it | They do and complete |
+| RB-07 | Timers pending at the backup fire | They do |
+| RB-08 | The audit trail of the backup is unchanged and only grew; every seeded instance ends `COMPLETED` | Yes |
+
+Rollback by restore runs in the order: stop the new release, restore the backup into an empty database (`pg_restore --no-owner`), start the previous images, run the checks in [After a restore](#after-a-restore). Keep the failed release's database until the cause is known; its rows are the only record of what the bad release did.
+
 ### Size RTO for a larger database
 
 RTO is five steps added up: detect and decide, start a database server, restore the data, start one host, serve the first decision. Only the restore depends on your data. In the drill the other steps (server 5.8 s, host 6.3 s, first decision 0.6 s) add up to about 13 s.
