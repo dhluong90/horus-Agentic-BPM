@@ -97,7 +97,7 @@ public class ProcessProblemDetails {
         HttpStatus status = STATUS.getOrDefault(e.code(), HttpStatus.INTERNAL_SERVER_ERROR);
         ObjectNode body = EngineJson.NODES.objectNode()
                 .put("type", TYPE_BASE + e.code().toLowerCase(Locale.ROOT))
-                .put("title", status.getReasonPhrase())
+                .put("title", title(status))
                 .put("status", status.value())
                 .put("code", e.code())
                 .put("detail", e.getMessage())
@@ -198,10 +198,10 @@ public class ProcessProblemDetails {
             HttpStatus status = HttpStatus.valueOf(framework.getStatusCode().value());
             ObjectNode body = EngineJson.NODES.objectNode()
                     .put("type", TYPE_BASE + "input_invalid")
-                    .put("title", status.getReasonPhrase())
+                    .put("title", title(status))
                     .put("status", status.value())
                     .put("code", "INPUT_INVALID")
-                    .put("detail", "The request could not be read: " + status.getReasonPhrase())
+                    .put("detail", "The request could not be read: " + title(status))
                     .put("correlationId", correlationId(request));
             return ResponseEntity.status(status).contentType(PROBLEM)
                     .body(EngineJson.JSON.writeValueAsString(body).getBytes(StandardCharsets.UTF_8));
@@ -221,5 +221,18 @@ public class ProcessProblemDetails {
     private static String correlationId(WebRequest request) {
         String header = request.getHeader("X-Correlation-Id");
         return header != null && CORRELATION.matcher(header).matches() ? header : Ulid.next(Instant.now());
+    }
+
+    /**
+     * The RFC 9110 title of a status, the same on every Spring Boot line: Spring Framework 6 and 7 word a few
+     * reason phrases differently (422, 413 and 416), and the documented Problem must not depend on the host.
+     */
+    static String title(HttpStatus status) {
+        return switch (status.value()) {
+            case 413 -> "Content Too Large";
+            case 416 -> "Range Not Satisfiable";
+            case 422 -> "Unprocessable Content";
+            default -> status.getReasonPhrase();
+        };
     }
 }

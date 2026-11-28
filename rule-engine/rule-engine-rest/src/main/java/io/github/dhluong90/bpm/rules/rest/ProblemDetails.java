@@ -200,17 +200,30 @@ public class ProblemDetails {
         if (e instanceof org.springframework.web.ErrorResponse error && error.getStatusCode().is4xxClientError()) {
             HttpStatus status = HttpStatus.valueOf(error.getStatusCode().value());
             return response(status, body("INPUT_INVALID", status, "The request could not be read: "
-                    + status.getReasonPhrase(), correlationId));
+                    + title(status), correlationId));
         }
         LOG.log(System.Logger.Level.ERROR, "Unexpected failure in a Rule Engine endpoint, correlationId " + correlationId, e);
         return response(HttpStatus.INTERNAL_SERVER_ERROR, body("INTERNAL_ERROR", HttpStatus.INTERNAL_SERVER_ERROR,
                 "Unexpected failure; quote the correlationId to the operator", correlationId));
     }
 
+    /**
+     * The RFC 9110 title of a status, the same on every Spring Boot line: Spring Framework 6 and 7 word a few
+     * reason phrases differently (422, 413 and 416), and the documented Problem must not depend on the host.
+     */
+    static String title(HttpStatus status) {
+        return switch (status.value()) {
+            case 413 -> "Content Too Large";
+            case 416 -> "Range Not Satisfiable";
+            case 422 -> "Unprocessable Content";
+            default -> status.getReasonPhrase();
+        };
+    }
+
     static ObjectNode body(String code, HttpStatus status, String detail, String correlationId) {
         return EngineJson.NODES.objectNode()
                 .put("type", TYPE_BASE + code.toLowerCase(Locale.ROOT))
-                .put("title", status.getReasonPhrase())
+                .put("title", title(status))
                 .put("status", status.value())
                 .put("code", code)
                 .put("detail", detail)
