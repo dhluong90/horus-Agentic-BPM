@@ -3057,7 +3057,7 @@ The example host `examples/guarded-agent-process` runs the guarded agent journey
 - **When:** The host starts, as the application role, with `migrate-on-start` on or off, or the migration step runs as the schema owner.
 - **Then:** Start-up stops with `SchemaNewerException`, code `HORUS-SCHEMA-NEWER`; the message names the database version and the build version and points to the runbook section "Roll back a release". No request is served and nothing is written. There is no opt-out. A database at the same version starts; a database behind this build, with migrations pending, is migrated as before. The history is read on the application role's data source, so the check works when migrations run as a separate owner step (#704).
 - **Example:** `pre_schema_history at 9999, build at 6 -> HORUS-SCHEMA-NEWER: ... version 9999, newer than version 6 ...`
-- **Test IDs:** `PRE_531_newer_schema_is_refused_with_the_named_code_and_both_versions`, `PRE_531_equal_schema_starts`, `PRE_531_older_schema_with_pending_migrations_is_not_refused_and_migrates_as_before` (`ProcessEngineSchemaNewerPostgresIT`)
+- **Test IDs:** `PRE_531_newer_schema_is_refused_with_the_named_code_and_both_versions`, `PRE_531_equal_schema_starts`, `PRE_531_older_schema_with_pending_migrations_is_not_refused_and_migrates_as_before` (`ProcessEngineSchemaNewerPostgresIT`), `PRE_531_the_application_role_reads_the_history_and_refuses_a_newer_process_schema` and `PRE_531_the_spring_boot_host_fails_to_start_on_a_newer_process_schema` (`SchemaNewerRefusalIT`, restricted app role from #704)
 
 ### PRE-525 Instance variables named in the configuration are encrypted at rest with AES-256-GCM, in the instance and in every store that copies them
 - **Traces to:** `TR-SEC-05`, `TR-TEN-01`, PD-153, #594
