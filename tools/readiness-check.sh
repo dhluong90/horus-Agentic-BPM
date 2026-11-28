@@ -244,6 +244,28 @@ if bad: print("no: not found: " + ", ".join(bad))
 else: print("ok: %d named tests found in %d files (rules, decisions, processes, tasks, incidents, tenant switch, cockpit)" % (len(evidence), len({e.split('::')[0] for e in evidence})))
 PY
 )
+# The file existing is not enough: ci.yml must run it. The step that runs the Spring Boot 4.x tests must be an
+# unrestricted `verify` (no -pl, -Dit.test, -Dtest, -DskipITs, -DskipTests, -Dgroups), and the poms must put the
+# module that holds the test in the reactor and not skip its integration tests.
+if [ "${CHK%%:*}" = ok ]; then
+  WIRE=$(python3 - <<'WIREPY'
+import re
+ci = open(".github/workflows/ci.yml").read()
+m = re.search(r"- name: Build, unit and ArchUnit tests, Testcontainers integration tests[^\n]*\n(?:[ ]+if:[^\n]*\n)?[ ]+run:[ ]*([^\n]*)", ci)
+if not m: print("no: ci.yml has no step that runs the Spring Boot 4.x tests"); raise SystemExit
+cmd = m.group(1)
+if not re.search(r"\bverify\b", cmd) or re.search(r"-pl\b|-Dit\.test|-Dtest\b|-DskipITs|-DskipTests|-Dgroups|failsafe\.skip|-Dit\.skip", cmd):
+    print("no: the ci.yml verify step is restricted (" + cmd.strip() + "), so TenantIsolationRestIT may not run"); raise SystemExit
+root = open("pom.xml").read(); ex = open("examples/pom.xml").read(); mod = open("examples/rule-and-process/pom.xml").read()
+if "<module>examples</module>" not in root or "<module>rule-and-process</module>" not in ex:
+    print("no: the module of TenantIsolationRestIT is not in the reactor that ci.yml verifies"); raise SystemExit
+if re.search(r"skipITs|failsafe\.skip|<skip>true", mod):
+    print("no: examples/rule-and-process/pom.xml skips integration tests"); raise SystemExit
+print("ok: ci.yml runs an unrestricted mvn verify over a reactor that contains the test")
+WIREPY
+)
+  case "$WIRE" in ok:*) CHK="$CHK; ${WIRE#ok: }";; *) CHK="$WIRE";; esac
+fi
 if [ "${CHK%%:*}" != ok ]; then row R14 pending "$LBL" "${CHK#no: }"
 else
   R=$(run_after $IT/TenantIsolationRestIT.java ci.yml)

@@ -612,6 +612,14 @@ SELECT approval_seal = 'legacy:pre-seal' AS marked, count(*) FROM rle_version
 WHERE approved_at IS NOT NULL GROUP BY 1;
 ```
 
+### Roll back a release
+
+Rollback means restoring from backup. Running an older build against a migrated schema is not supported. Migrations only go forward and there is no down script, so once a release has run its migrations the earlier images cannot be pointed at that database. Today the old build on an upgraded database starts and reads, but approving a rule set version fails with `500` (the database refuses the write; nothing is corrupted). Do not rely on that behaviour and do not run it in production.
+
+To go back: stop the new release, restore the backup from step 2 into an empty database, start the previous release's images on it, and run the checks in [After a restore](#after-a-restore). Work written after the backup is lost, so the recovery point of a rollback is the time of that backup. Keep the failed release's database until the cause is known.
+
+The restore drill is [`deploy/dr/drill.sh`](https://github.com/dhluong90/horus-Agentic-BPM/blob/main/deploy/dr/drill.sh) (backup and DR drill, #690; results in [DISASTER-RECOVERY.md](https://github.com/dhluong90/horus-Agentic-BPM/blob/main/docs/DISASTER-RECOVERY.md)). The rollback itself is tested by [`tools/upgrade-test/rollback_test.py`](https://github.com/dhluong90/horus-Agentic-BPM/blob/main/tools/upgrade-test/rollback_test.py) (R13, run by `tools/upgrade-test/run.sh --rollback`; outcome in [Roll back a bad release](https://github.com/dhluong90/horus-Agentic-BPM/blob/main/docs/DISASTER-RECOVERY.md#roll-back-a-bad-release)).
+
 ### If the upgrade fails
 
 A migration that fails leaves the engine's history with a failed row and the host does not start. Restore the backup from step 2 and report the failure with the host log. Do not edit the history table to continue.
