@@ -614,7 +614,7 @@ WHERE approved_at IS NOT NULL GROUP BY 1;
 
 ### Roll back a release
 
-Rollback means restoring from backup. Running an older build against a migrated schema is not supported. Migrations only go forward and there is no down script, so once a release has run its migrations the earlier images cannot be pointed at that database. Today the old build on an upgraded database starts and reads, but approving a rule set version fails with `500` (the database refuses the write; nothing is corrupted). Do not rely on that behaviour and do not run it in production.
+Rollback means restoring from backup. Migrations only go forward and there is no down script, so once a release has run its migrations the earlier images cannot be pointed at that database. An engine build refuses to start on a schema newer than it ships: both engines compare the highest applied migration in their history table (`rle_schema_history`, `pre_schema_history`) with the highest in the build, read as the application role, and stop with `HORUS-SCHEMA-NEWER`. The message names both versions. There is no setting to switch the check off; the way back is the restore below.
 
 To go back: stop the new release, restore the backup from step 2 into an empty database, start the previous release's images on it, and run the checks in [After a restore](#after-a-restore). Work written after the backup is lost, so the recovery point of a rollback is the time of that backup. Keep the failed release's database until the cause is known.
 

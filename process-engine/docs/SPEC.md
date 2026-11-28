@@ -3049,6 +3049,16 @@ The example host `examples/guarded-agent-process` runs the guarded agent journey
 - **Example:** `START span 0af7...-b7ad6b7169203331 schedules the bureau call -> ASYNC_RESULT span, new trace, link to 0af7...-b7ad6b7169203331`.
 - **Test ID:** `PRE_530_the_span_that_applies_an_async_result_is_linked_to_the_span_that_scheduled_the_call`, `PRE_530_the_link_is_ids_only_and_never_a_value_of_the_request`, `PRE_530_a_tracer_that_does_not_know_links_still_applies_the_result` (`AsyncSpanLinkTest`); `PRE_530_the_result_of_an_async_call_is_a_span_linked_to_the_span_that_scheduled_it`, `PRE_530_a_step_names_itself_by_trace_id_and_span_id_only_so_a_later_span_can_link_to_it`, `PRE_530_a_link_that_is_not_two_hex_ids_gives_a_plain_span_and_never_fails_the_step`, `PRE_530_a_linked_step_that_ends_on_an_Error_leaves_no_current_span` (`ProcessEngineTracingTest`)
 
+### PRE-531 An engine refuses to start on a schema that a newer build migrated
+- **Traces to:** `TR-OPS-02`, #713 (R13)
+- **Milestone:** M3
+- **Kind:** control
+- **Given:** A database whose `pre_schema_history` holds migration `9999`, written by a newer build, while this build ships fewer migrations.
+- **When:** The host starts, as the application role, with `migrate-on-start` on or off, or the migration step runs as the schema owner.
+- **Then:** Start-up stops with `SchemaNewerException`, code `HORUS-SCHEMA-NEWER`; the message names the database version and the build version and points to the runbook section "Roll back a release". No request is served and nothing is written. There is no opt-out. A database at the same version starts; a database behind this build, with migrations pending, is migrated as before. The history is read on the application role's data source, so the check works when migrations run as a separate owner step (#704).
+- **Example:** `pre_schema_history at 9999, build at 6 -> HORUS-SCHEMA-NEWER: ... version 9999, newer than version 6 ...`
+- **Test IDs:** `PRE_531_newer_schema_is_refused_with_the_named_code_and_both_versions`, `PRE_531_equal_schema_starts`, `PRE_531_older_schema_with_pending_migrations_is_not_refused_and_migrates_as_before` (`ProcessEngineSchemaNewerPostgresIT`)
+
 ### PRE-525 Instance variables named in the configuration are encrypted at rest with AES-256-GCM, in the instance and in every store that copies them
 - **Traces to:** `TR-SEC-05`, `TR-TEN-01`, PD-153, #594
 - **Milestone:** M3

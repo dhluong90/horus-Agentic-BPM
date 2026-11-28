@@ -90,6 +90,8 @@ public final class RuleEngineSchemaInitializer implements SmartInitializingSingl
 
     @Override
     public void afterSingletonsInstantiated() {
+        // HORUS-SCHEMA-NEWER: read as the application role; a schema ahead of this build stops the start.
+        migrator.verifyNotNewer();
         if (migrate) {
             SchemaMigrationResult applied = migrator.migrate();
             LOG.info("Rule Engine schema at version " + applied.currentVersion() + " ("
