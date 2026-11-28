@@ -64,13 +64,44 @@ public final class RuleEngineSchemaMigrator {
     }
 
     /**
+     * Refuses a schema that a newer build migrated (HORUS-SCHEMA-NEWER). Reads the history table on the
+     * application role's data source, so it works when migrations run as a separate owner step (#700).
+     *
+     * @throws SchemaNewerException when the highest applied migration is above the highest this build ships
+     */
+    public void verifyNotNewer() {
+        verifyNotNewer(dataSource);
+    }
+
+    private void verifyNotNewer(DataSource target) {
+        org.flywaydb.core.api.MigrationVersion applied = null;
+        org.flywaydb.core.api.MigrationVersion shipped = null;
+        for (MigrationInfo m : flyway(target).info().all()) {
+            if (m.getVersion() == null) {
+                continue;
+            }
+            if (m.getState().isApplied() && (applied == null || m.getVersion().compareTo(applied) > 0)) {
+                applied = m.getVersion();
+            }
+            if (m.getState().isResolved() && (shipped == null || m.getVersion().compareTo(shipped) > 0)) {
+                shipped = m.getVersion();
+            }
+        }
+        if (applied != null && shipped != null && applied.compareTo(shipped) > 0) {
+            throw new SchemaNewerException(applied.getVersion(), shipped.getVersion());
+        }
+    }
+
+    /**
      * Applies pending engine migrations. Safe to call on every start and from several replicas:
      * Flyway serialises concurrent runs with a database lock.
      *
      * @return what was applied and the resulting schema version
      */
     public SchemaMigrationResult migrate() {
-        Flyway flyway = flyway(ownerDataSource == null ? dataSource : ownerDataSource);
+        DataSource target = ownerDataSource == null ? dataSource : ownerDataSource;
+        verifyNotNewer(target);
+        Flyway flyway = flyway(target);
         MigrateResult result;
         try {
             result = flyway.migrate();

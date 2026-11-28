@@ -44,10 +44,41 @@ public final class ProcessEngineSchemaMigrator {
         this.appRole = appRole == null ? "" : appRole.strip();
     }
 
+    /**
+     * Refuses a schema that a newer build migrated (HORUS-SCHEMA-NEWER). Reads the history table on the
+     * application role's data source, so it works when migrations run as a separate owner step (#700).
+     *
+     * @throws SchemaNewerException when the highest applied migration is above the highest this build ships
+     */
+    public void verifyNotNewer() {
+        verifyNotNewer(dataSource);
+    }
+
+    private void verifyNotNewer(DataSource target) {
+        org.flywaydb.core.api.MigrationVersion applied = null;
+        org.flywaydb.core.api.MigrationVersion shipped = null;
+        for (MigrationInfo m : flyway(target).info().all()) {
+            if (m.getVersion() == null) {
+                continue;
+            }
+            if (m.getState().isApplied() && (applied == null || m.getVersion().compareTo(applied) > 0)) {
+                applied = m.getVersion();
+            }
+            if (m.getState().isResolved() && (shipped == null || m.getVersion().compareTo(shipped) > 0)) {
+                shipped = m.getVersion();
+            }
+        }
+        if (applied != null && shipped != null && applied.compareTo(shipped) > 0) {
+            throw new SchemaNewerException(applied.getVersion(), shipped.getVersion());
+        }
+    }
+
     /** @return the number of migrations applied */
     public int migrate() {
+        DataSource target = ownerDataSource == null ? dataSource : ownerDataSource;
+        verifyNotNewer(target);
         try {
-            MigrateResult result = flyway(ownerDataSource == null ? dataSource : ownerDataSource).migrate();
+            MigrateResult result = flyway(target).migrate();
             return result.migrationsExecuted;
         } catch (FlywayValidateException e) {
             throw new IllegalStateException("The pre_* tables were made by a build before the 1.0 schema baseline and "

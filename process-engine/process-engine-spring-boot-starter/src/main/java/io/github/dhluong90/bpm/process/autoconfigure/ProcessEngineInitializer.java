@@ -76,6 +76,8 @@ public final class ProcessEngineInitializer implements SmartInitializingSingleto
 
     @Override
     public void afterSingletonsInstantiated() {
+        // HORUS-SCHEMA-NEWER: read as the application role; a schema ahead of this build stops the start.
+        migrator.verifyNotNewer();
         if (properties.migrateOnStart()) {
             int applied = migrator.migrate();
             LOG.info("Process Engine schema at version " + migrator.currentVersion() + " (" + applied

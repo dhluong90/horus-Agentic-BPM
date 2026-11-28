@@ -1651,6 +1651,16 @@ A test-scope module, `rule-engine-test`, loads a rule set file (YAML, JSON or DM
 - **Example:** `GET /rule-sets/card-fee/versions/1 -> {"version": 1, "errorMode": "strict", ...}`; `GET /decisions/<id of a January 2027 row, logged before V6> -> {..., "errorMode": "unknown"}`
 - **Test IDs:** `RLE_236_a_version_and_a_version_row_show_strict_for_an_imported_table`, `RLE_236_a_decision_row_shows_the_error_mode_it_was_made_in`, `RLE_236_a_version_whose_document_names_a_mode_shows_that_mode`, `RLE_236_a_decision_row_without_a_stored_mode_shows_unknown_never_strict`, `RLE_236_a_decision_row_stores_the_mode_the_engine_evaluated_in`, `RLE_236_a_row_logged_before_the_mode_was_stored_shows_unknown_and_not_strict`, `RLE_236_the_mode_is_stored_with_the_decision_and_an_older_row_shows_none`
 
+### RLE-237 An engine refuses to start on a schema that a newer build migrated
+- **Traces to:** `TR-OPS-02`, #713 (R13)
+- **Milestone:** M3
+- **Kind:** control
+- **Given:** A database whose `rle_schema_history` holds migration `9999`, written by a newer build, while this build ships fewer migrations.
+- **When:** The host starts, as the application role, with `migrate-on-start` on or off, or the migration step runs as the schema owner.
+- **Then:** Start-up stops with `SchemaNewerException`, code `HORUS-SCHEMA-NEWER`; the message names the database version and the build version and points to the runbook section "Roll back a release". No request is served and nothing is written. There is no opt-out. A database at the same version starts; a database behind this build, with migrations pending, is migrated as before. The history is read on the application role's data source, so the check works when migrations run as a separate owner step (#704).
+- **Example:** `rle_schema_history at 9999, build at 6 -> HORUS-SCHEMA-NEWER: ... version 9999, newer than version 6 ...`
+- **Test IDs:** `RLE_237_newer_schema_is_refused_with_the_named_code_and_both_versions`, `RLE_237_equal_schema_starts`, `RLE_237_older_schema_with_pending_migrations_is_not_refused_and_migrates_as_before` (`RuleEngineSchemaNewerPostgresIT`), `RLE_237_the_application_role_reads_the_history_and_refuses_a_newer_rule_schema` and `RLE_237_the_spring_boot_host_fails_to_start_on_a_newer_rule_schema` (`SchemaNewerRefusalIT`, restricted app role from #704)
+
 ### RLE-228 Each evaluation call is one span with the rule set, its version, the decision id and the outcome
 - **Traces to:** `TR-OBS-03`, `TR-SEC-05`
 - **Milestone:** M3
