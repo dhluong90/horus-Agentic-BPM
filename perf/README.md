@@ -74,7 +74,7 @@ poor: a lookup of the tokens of an instance took 4 ms instead of 0.01 ms and the
 
 The harness runs `ANALYZE` after sign-in and in the last second of each warm-up when it is given `--analyze-command` (`smoke.sh`
 does that), so the table above is the steady state. The same three runs taken without it (`PERF_NO_ANALYZE=1 perf/smoke.sh --baseline`) are in `baseline.json` under
-`coldStart`:
+`coldStart` (the three runs and their median):
 
 | Operation | steady state per second (p95 ms) | cold first minute per second (p95 ms) |
 |---|---:|---:|
@@ -82,6 +82,19 @@ does that), so the table above is the steady state. The same three runs taken wi
 | Process start, stops at a user task | 130 (93.55) | 94 (96.57) |
 | Task complete | 130 (94.5) | 94 (100.05) |
 | Rule evaluate | 3957 (8.64) | 4025 (6.88) |
+
+Is the drop a regression of the build? No. The build of #680 (250318ff7, where the first baseline was taken), built and run the same way on the same machine on 2026-11-29, one scenario after another on a fresh stack (`rule-evaluate`, then `process-start`):
+
+| Build and condition | process starts per second | p95 ms |
+|---|---:|---:|
+| #680, cold (no `ANALYZE`) | 60, 61, 65 | 500 to 502 |
+| #680, cold, 120 s pause between the two scenarios | 97 | 399 |
+| #680, `process-start` alone on a fresh stack | 324 | 98 |
+| #680, `ANALYZE` of `pre_token` and `pre_instance` 12 s into the slow phase | 256 | 193 |
+| this build, cold (the three runs above) | 87 to 92 | 408 |
+| this build, with `ANALYZE` | 279 to 301 | 107 to 115 |
+
+These paired runs used `rule-evaluate` and `process-start` only, with a patched copy of the harness; they are evidence for the cause, not baselines. The machine was shared with other Postgres containers, so compare the rows, not their last digit.
 
 Read the cold column as what a bank sees if it starts an empty database and sends full load at once. An existing database does
 not show it. Do not size a deployment from the cold column, and do not compare a run against the baseline unless both were

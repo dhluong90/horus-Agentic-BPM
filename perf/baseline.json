@@ -1047,7 +1047,519 @@
         "meanMs": 2.58,
         "firstError": null
       }
-    }
+    },
+    "runs": [
+      {
+        "startedAt": "2026-11-28T20:43:06.484984Z",
+        "operations": {
+          "rule.evaluate": {
+            "count": 122324,
+            "errors": 0,
+            "perSecond": 4077.5,
+            "p50Ms": 1.85,
+            "p95Ms": 6.73,
+            "p99Ms": 60.81,
+            "maxMs": 82.56,
+            "meanMs": 3.93,
+            "firstError": null
+          },
+          "process.start": {
+            "count": 2659,
+            "errors": 0,
+            "perSecond": 88.6,
+            "p50Ms": 192.52,
+            "p95Ms": 408.28,
+            "p99Ms": 516.16,
+            "maxMs": 791.95,
+            "meanMs": 181.34,
+            "firstError": null
+          },
+          "task.claim": {
+            "count": 2992,
+            "errors": 0,
+            "perSecond": 99.7,
+            "p50Ms": 13.84,
+            "p95Ms": 95.4,
+            "p99Ms": 108.05,
+            "maxMs": 187.74,
+            "meanMs": 40.79,
+            "firstError": null
+          },
+          "process.start.to-user-task": {
+            "count": 2986,
+            "errors": 0,
+            "perSecond": 99.5,
+            "p50Ms": 17.94,
+            "p95Ms": 96.48,
+            "p99Ms": 114.33,
+            "maxMs": 202.76,
+            "meanMs": 46.53,
+            "firstError": null
+          },
+          "instance.read": {
+            "count": 2989,
+            "errors": 0,
+            "perSecond": 99.6,
+            "p50Ms": 5.79,
+            "p95Ms": 85.26,
+            "p99Ms": 94.7,
+            "maxMs": 173.71,
+            "meanMs": 22.14,
+            "firstError": null
+          },
+          "task.complete": {
+            "count": 2997,
+            "errors": 0,
+            "perSecond": 99.9,
+            "p50Ms": 49.83,
+            "p95Ms": 99.24,
+            "p99Ms": 115.72,
+            "maxMs": 191.98,
+            "meanMs": 51.26,
+            "firstError": null
+          },
+          "message.correlate": {
+            "count": 7062,
+            "errors": 0,
+            "perSecond": 235.4,
+            "p50Ms": 9.88,
+            "p95Ms": 89.59,
+            "p99Ms": 96.01,
+            "maxMs": 183.7,
+            "meanMs": 33.7,
+            "firstError": null
+          },
+          "process.start.to-wait-state": {
+            "count": 7056,
+            "errors": 0,
+            "perSecond": 235.2,
+            "p50Ms": 10.16,
+            "p95Ms": 90.16,
+            "p99Ms": 96.81,
+            "maxMs": 183.13,
+            "meanMs": 34.45,
+            "firstError": null
+          },
+          "list.instances-completed": {
+            "count": 10157,
+            "errors": 0,
+            "perSecond": 338.6,
+            "p50Ms": 1.32,
+            "p95Ms": 3.82,
+            "p99Ms": 52.29,
+            "maxMs": 73.14,
+            "meanMs": 2.75,
+            "firstError": null
+          },
+          "list.tasks": {
+            "count": 10160,
+            "errors": 0,
+            "perSecond": 338.7,
+            "p50Ms": 2.99,
+            "p95Ms": 49.11,
+            "p99Ms": 63.18,
+            "maxMs": 79.67,
+            "meanMs": 7.41,
+            "firstError": null
+          },
+          "list.instances": {
+            "count": 10156,
+            "errors": 0,
+            "perSecond": 338.5,
+            "p50Ms": 1.09,
+            "p95Ms": 3.25,
+            "p99Ms": 51.95,
+            "maxMs": 75.86,
+            "meanMs": 2.38,
+            "firstError": null
+          },
+          "list.decisions": {
+            "count": 10163,
+            "errors": 0,
+            "perSecond": 338.8,
+            "p50Ms": 1.87,
+            "p95Ms": 5.99,
+            "p99Ms": 56.14,
+            "maxMs": 76.39,
+            "meanMs": 3.85,
+            "firstError": null
+          },
+          "list.definitions": {
+            "count": 10160,
+            "errors": 0,
+            "perSecond": 338.7,
+            "p50Ms": 1.24,
+            "p95Ms": 3.6,
+            "p99Ms": 52.41,
+            "maxMs": 75.43,
+            "meanMs": 2.66,
+            "firstError": null
+          },
+          "list.incidents": {
+            "count": 10160,
+            "errors": 0,
+            "perSecond": 338.7,
+            "p50Ms": 1.01,
+            "p95Ms": 2.81,
+            "p99Ms": 46.44,
+            "maxMs": 75.23,
+            "meanMs": 1.99,
+            "firstError": null
+          },
+          "list.rule-sets": {
+            "count": 10160,
+            "errors": 0,
+            "perSecond": 338.7,
+            "p50Ms": 1.14,
+            "p95Ms": 3.25,
+            "p99Ms": 52.66,
+            "maxMs": 73.28,
+            "meanMs": 2.57,
+            "firstError": null
+          }
+        }
+      },
+      {
+        "startedAt": "2026-11-28T20:51:00.258701Z",
+        "operations": {
+          "rule.evaluate": {
+            "count": 120751,
+            "errors": 0,
+            "perSecond": 4025.0,
+            "p50Ms": 1.91,
+            "p95Ms": 9.63,
+            "p99Ms": 58.93,
+            "maxMs": 109.47,
+            "meanMs": 3.98,
+            "firstError": null
+          },
+          "process.start": {
+            "count": 2751,
+            "errors": 0,
+            "perSecond": 91.7,
+            "p50Ms": 185.27,
+            "p95Ms": 407.79,
+            "p99Ms": 588.75,
+            "maxMs": 803.07,
+            "meanMs": 175.09,
+            "firstError": null
+          },
+          "task.claim": {
+            "count": 2793,
+            "errors": 0,
+            "perSecond": 93.1,
+            "p50Ms": 13.04,
+            "p95Ms": 96.27,
+            "p99Ms": 104.56,
+            "maxMs": 188.6,
+            "meanMs": 44.33,
+            "firstError": null
+          },
+          "instance.read": {
+            "count": 2791,
+            "errors": 0,
+            "perSecond": 93.0,
+            "p50Ms": 5.23,
+            "p95Ms": 87.91,
+            "p99Ms": 94.14,
+            "maxMs": 112.05,
+            "meanMs": 23.11,
+            "firstError": null
+          },
+          "process.start.to-user-task": {
+            "count": 2788,
+            "errors": 0,
+            "perSecond": 92.9,
+            "p50Ms": 15.28,
+            "p95Ms": 96.57,
+            "p99Ms": 102.71,
+            "maxMs": 180.49,
+            "meanMs": 47.42,
+            "firstError": null
+          },
+          "task.complete": {
+            "count": 2797,
+            "errors": 0,
+            "perSecond": 93.2,
+            "p50Ms": 84.41,
+            "p95Ms": 100.4,
+            "p99Ms": 109.4,
+            "maxMs": 190.47,
+            "meanMs": 57.74,
+            "firstError": null
+          },
+          "message.correlate": {
+            "count": 6739,
+            "errors": 0,
+            "perSecond": 224.6,
+            "p50Ms": 10.18,
+            "p95Ms": 89.61,
+            "p99Ms": 96.42,
+            "maxMs": 182.23,
+            "meanMs": 35.23,
+            "firstError": null
+          },
+          "process.start.to-wait-state": {
+            "count": 6726,
+            "errors": 0,
+            "perSecond": 224.2,
+            "p50Ms": 10.61,
+            "p95Ms": 90.67,
+            "p99Ms": 98.1,
+            "maxMs": 185.57,
+            "meanMs": 36.21,
+            "firstError": null
+          },
+          "list.instances": {
+            "count": 9955,
+            "errors": 0,
+            "perSecond": 331.8,
+            "p50Ms": 1.09,
+            "p95Ms": 2.96,
+            "p99Ms": 52.93,
+            "maxMs": 76.25,
+            "meanMs": 2.37,
+            "firstError": null
+          },
+          "list.definitions": {
+            "count": 9958,
+            "errors": 0,
+            "perSecond": 331.9,
+            "p50Ms": 1.24,
+            "p95Ms": 3.21,
+            "p99Ms": 54.31,
+            "maxMs": 78.93,
+            "meanMs": 2.54,
+            "firstError": null
+          },
+          "list.incidents": {
+            "count": 9958,
+            "errors": 0,
+            "perSecond": 331.9,
+            "p50Ms": 1.0,
+            "p95Ms": 2.7,
+            "p99Ms": 49.81,
+            "maxMs": 78.36,
+            "meanMs": 2.0,
+            "firstError": null
+          },
+          "list.decisions": {
+            "count": 9959,
+            "errors": 0,
+            "perSecond": 332.0,
+            "p50Ms": 1.88,
+            "p95Ms": 5.77,
+            "p99Ms": 58.56,
+            "maxMs": 79.68,
+            "meanMs": 4.09,
+            "firstError": null
+          },
+          "list.instances-completed": {
+            "count": 9955,
+            "errors": 0,
+            "perSecond": 331.8,
+            "p50Ms": 1.32,
+            "p95Ms": 3.52,
+            "p99Ms": 56.9,
+            "maxMs": 73.57,
+            "meanMs": 2.9,
+            "firstError": null
+          },
+          "list.rule-sets": {
+            "count": 9958,
+            "errors": 0,
+            "perSecond": 331.9,
+            "p50Ms": 1.14,
+            "p95Ms": 3.16,
+            "p99Ms": 56.46,
+            "maxMs": 79.18,
+            "meanMs": 2.79,
+            "firstError": null
+          },
+          "list.tasks": {
+            "count": 9955,
+            "errors": 0,
+            "perSecond": 331.8,
+            "p50Ms": 2.95,
+            "p95Ms": 51.87,
+            "p99Ms": 64.35,
+            "maxMs": 80.83,
+            "meanMs": 7.4,
+            "firstError": null
+          }
+        }
+      },
+      {
+        "startedAt": "2026-11-28T20:58:54.570082Z",
+        "operations": {
+          "rule.evaluate": {
+            "count": 118619,
+            "errors": 0,
+            "perSecond": 3954.0,
+            "p50Ms": 1.91,
+            "p95Ms": 6.88,
+            "p99Ms": 60.01,
+            "maxMs": 100.46,
+            "meanMs": 4.05,
+            "firstError": null
+          },
+          "process.start": {
+            "count": 2621,
+            "errors": 0,
+            "perSecond": 87.4,
+            "p50Ms": 192.09,
+            "p95Ms": 408.09,
+            "p99Ms": 508.99,
+            "maxMs": 700.51,
+            "meanMs": 183.72,
+            "firstError": null
+          },
+          "process.start.to-user-task": {
+            "count": 2823,
+            "errors": 0,
+            "perSecond": 94.1,
+            "p50Ms": 14.78,
+            "p95Ms": 97.5,
+            "p99Ms": 107.59,
+            "maxMs": 182.69,
+            "meanMs": 46.92,
+            "firstError": null
+          },
+          "task.claim": {
+            "count": 2826,
+            "errors": 0,
+            "perSecond": 94.2,
+            "p50Ms": 13.57,
+            "p95Ms": 97.08,
+            "p99Ms": 105.82,
+            "maxMs": 130.97,
+            "meanMs": 45.25,
+            "firstError": null
+          },
+          "task.complete": {
+            "count": 2834,
+            "errors": 0,
+            "perSecond": 94.5,
+            "p50Ms": 82.35,
+            "p95Ms": 100.05,
+            "p99Ms": 108.77,
+            "maxMs": 188.08,
+            "meanMs": 56.2,
+            "firstError": null
+          },
+          "instance.read": {
+            "count": 2824,
+            "errors": 0,
+            "perSecond": 94.1,
+            "p50Ms": 5.0,
+            "p95Ms": 88.16,
+            "p99Ms": 94.01,
+            "maxMs": 111.73,
+            "meanMs": 22.0,
+            "firstError": null
+          },
+          "process.start.to-wait-state": {
+            "count": 7367,
+            "errors": 0,
+            "perSecond": 245.6,
+            "p50Ms": 9.07,
+            "p95Ms": 89.77,
+            "p99Ms": 96.55,
+            "maxMs": 140.91,
+            "meanMs": 32.89,
+            "firstError": null
+          },
+          "message.correlate": {
+            "count": 7376,
+            "errors": 0,
+            "perSecond": 245.9,
+            "p50Ms": 8.68,
+            "p95Ms": 89.55,
+            "p99Ms": 95.92,
+            "maxMs": 137.16,
+            "meanMs": 32.27,
+            "firstError": null
+          },
+          "list.rule-sets": {
+            "count": 10248,
+            "errors": 0,
+            "perSecond": 341.6,
+            "p50Ms": 1.11,
+            "p95Ms": 2.78,
+            "p99Ms": 55.03,
+            "maxMs": 70.28,
+            "meanMs": 2.58,
+            "firstError": null
+          },
+          "list.instances-completed": {
+            "count": 10246,
+            "errors": 0,
+            "perSecond": 341.5,
+            "p50Ms": 1.29,
+            "p95Ms": 3.08,
+            "p99Ms": 54.8,
+            "maxMs": 77.38,
+            "meanMs": 2.75,
+            "firstError": null
+          },
+          "list.decisions": {
+            "count": 10251,
+            "errors": 0,
+            "perSecond": 341.7,
+            "p50Ms": 1.83,
+            "p95Ms": 4.82,
+            "p99Ms": 59.29,
+            "maxMs": 78.21,
+            "meanMs": 4.0,
+            "firstError": null
+          },
+          "list.instances": {
+            "count": 10245,
+            "errors": 0,
+            "perSecond": 341.5,
+            "p50Ms": 1.05,
+            "p95Ms": 2.61,
+            "p99Ms": 52.05,
+            "maxMs": 76.91,
+            "meanMs": 2.32,
+            "firstError": null
+          },
+          "list.tasks": {
+            "count": 10247,
+            "errors": 0,
+            "perSecond": 341.6,
+            "p50Ms": 2.91,
+            "p95Ms": 51.84,
+            "p99Ms": 63.39,
+            "maxMs": 79.07,
+            "meanMs": 7.23,
+            "firstError": null
+          },
+          "list.definitions": {
+            "count": 10247,
+            "errors": 0,
+            "perSecond": 341.6,
+            "p50Ms": 1.22,
+            "p95Ms": 2.93,
+            "p99Ms": 55.13,
+            "maxMs": 75.66,
+            "meanMs": 2.5,
+            "firstError": null
+          },
+          "list.incidents": {
+            "count": 10247,
+            "errors": 0,
+            "perSecond": 341.6,
+            "p50Ms": 0.97,
+            "p95Ms": 2.46,
+            "p99Ms": 52.21,
+            "maxMs": 78.36,
+            "meanMs": 2.01,
+            "firstError": null
+          }
+        }
+      }
+    ]
   },
   "regression": {
     "maxErrorRate": 0.01,

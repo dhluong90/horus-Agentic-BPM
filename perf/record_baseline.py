@@ -7,7 +7,7 @@ Each run is a file written by `perf/smoke.sh --baseline` (perf/results/baseline-
 check_regression.py reads (`threads`, `operations`, `regression`) with `operations` set to the median, and adds
   runs    the three runs, each with its start time and its operations;
   median  {"of": 3, "operations": {...}} where every figure of an operation is the median of that figure over the runs.
-  coldStart  with --cold: the median of three runs taken without the harness's ANALYZE (PERF_NO_ANALYZE=1), the figure of a
+  coldStart  with --cold: the median and the three runs taken without the harness's ANALYZE (PERF_NO_ANALYZE=1), the figure of a
           new database in its first minute under load; kept from the old file when --cold is not given.
 The median is taken figure by figure (the p95 of the median row can come from another run than its throughput), which is
 what a reader comparing a later run against "typical" wants. `tools/readiness-check.sh` recomputes it from `runs`.
@@ -66,7 +66,9 @@ def main() -> int:
         "runs": [{"startedAt": r["startedAt"], "operations": r["operations"]} for r in runs],
         **({"coldStart": {"of": 3, "note": "perf/smoke.sh with PERF_NO_ANALYZE=1: a new database before autovacuum's first "
                           "analyze; see perf/README.md, Cold database",
-                          "operations": median_operations([json.loads(Path(p).read_text()) for p in args.cold])}}
+                          "operations": median_operations([json.loads(Path(p).read_text()) for p in args.cold]),
+                          "runs": [{"startedAt": r["startedAt"], "operations": r["operations"]}
+                                   for r in (json.loads(Path(p).read_text()) for p in args.cold)]}}
            if args.cold else {k: old[k] for k in ("coldStart",) if k in old}),
         "regression": old.get("regression", {"maxErrorRate": 0.01, "p95Factor": 5.0, "p95FloorMs": 100.0,
                                              "throughputFactor": 10.0}),
