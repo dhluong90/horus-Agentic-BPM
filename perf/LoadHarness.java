@@ -51,6 +51,7 @@ public final class LoadHarness {
     private final AtomicLong seq = new AtomicLong();
     private volatile boolean recording;
     private String password;
+    private String analyzeCommand;
     private int measuredSeconds;
 
     private LoadHarness(String base) {
@@ -91,6 +92,7 @@ public final class LoadHarness {
         LoadHarness h = new LoadHarness(base);
         h.measuredSeconds = duration;
         h.password = pw;
+        h.analyzeCommand = a.get("analyze-command");
         h.runAll(mode, threads, duration, warmup, out, a.getOrDefault("machine", ""));
     }
 
@@ -98,6 +100,7 @@ public final class LoadHarness {
         for (String u : List.of("tuan", "an", "hung", "lan", "minh", "hoa")) {
             sessions.put(u, login(u));
         }
+        analyze();
         Map<String, Object> scenarios = new LinkedHashMap<>();
         scenarios.put("rule-evaluate", scenario(threads, duration, warmup, this::ruleEvaluate));
         scenarios.put("process-start", scenario(threads, duration, warmup, this::processStart));
@@ -205,6 +208,24 @@ public final class LoadHarness {
         void run() throws Exception;
     }
 
+    /**
+     * Refreshes the database's planner statistics with the command given as {@code --analyze-command}, if any. A freshly
+     * created database has none, and until autovacuum first analyzes a table (its naptime is a minute) the cached plans of
+     * the engine's statements on it are poor: a process start ran at about 60 to 115 a second instead of about 330, with
+     * pre_token lookups at 4 ms instead of 0.01 ms (#665). The command runs once after sign-in and once in the last second
+     * of each warm-up, so the measured window sees the plans a database with statistics would use.
+     */
+    private void analyze() throws IOException, InterruptedException {
+        if (analyzeCommand == null || analyzeCommand.isBlank()) {
+            return;
+        }
+        Process p = new ProcessBuilder("sh", "-c", analyzeCommand).redirectErrorStream(true).start();
+        p.getInputStream().readAllBytes();
+        if (p.waitFor() != 0) {
+            throw new IllegalStateException("--analyze-command failed: " + analyzeCommand);
+        }
+    }
+
     private String scenario(int threads, int duration, int warmup, Step step) throws Exception {
         ExecutorService pool = Executors.newFixedThreadPool(threads);
         long start = System.nanoTime();
@@ -212,6 +233,21 @@ public final class LoadHarness {
         long end = measureFrom + duration * 1_000_000_000L;
         recording = false;
         List<Future<?>> fs = new ArrayList<>();
+        Thread analyzer = null;
+        if (analyzeCommand != null && !analyzeCommand.isBlank()) {
+            analyzer = new Thread(() -> {
+                try {
+                    long wait = measureFrom - 1_000_000_000L - System.nanoTime();
+                    if (wait > 0) {
+                        Thread.sleep(wait / 1_000_000L);
+                    }
+                    analyze();
+                } catch (Exception e) {
+                    error("harness", e.toString());
+                }
+            });
+            analyzer.start();
+        }
         for (int i = 0; i < threads; i++) {
             fs.add(pool.submit(() -> {
                 while (System.nanoTime() < end) {
@@ -229,6 +265,9 @@ public final class LoadHarness {
         }
         for (Future<?> f : fs) {
             f.get();
+        }
+        if (analyzer != null) {
+            analyzer.join();
         }
         pool.shutdown();
         recording = false;

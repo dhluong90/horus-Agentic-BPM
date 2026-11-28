@@ -7,6 +7,8 @@ Each run is a file written by `perf/smoke.sh --baseline` (perf/results/baseline-
 check_regression.py reads (`threads`, `operations`, `regression`) with `operations` set to the median, and adds
   runs    the three runs, each with its start time and its operations;
   median  {"of": 3, "operations": {...}} where every figure of an operation is the median of that figure over the runs.
+  coldStart  with --cold: the median of three runs taken without the harness's ANALYZE (PERF_NO_ANALYZE=1), the figure of a
+          new database in its first minute under load; kept from the old file when --cold is not given.
 The median is taken figure by figure (the p95 of the median row can come from another run than its throughput), which is
 what a reader comparing a later run against "typical" wants. `tools/readiness-check.sh` recomputes it from `runs`.
 Exit code 2 when the runs disagree on the load shape (threads, duration, warm-up, operations).
@@ -39,6 +41,7 @@ def main() -> int:
     ap.add_argument("runs", nargs=3)
     ap.add_argument("--commit", required=True)
     ap.add_argument("--machine", required=True)
+    ap.add_argument("--cold", nargs=3, metavar="RUN", help="three runs taken with PERF_NO_ANALYZE=1 (no planner statistics)")
     ap.add_argument("--out", default=str(Path(__file__).with_name("baseline.json")))
     args = ap.parse_args()
     runs = [json.loads(Path(p).read_text()) for p in args.runs]
@@ -61,6 +64,10 @@ def main() -> int:
         "operations": median_operations(runs),
         "median": {"of": 3, "operations": median_operations(runs)},
         "runs": [{"startedAt": r["startedAt"], "operations": r["operations"]} for r in runs],
+        **({"coldStart": {"of": 3, "note": "perf/smoke.sh with PERF_NO_ANALYZE=1: a new database before autovacuum's first "
+                          "analyze; see perf/README.md, Cold database",
+                          "operations": median_operations([json.loads(Path(p).read_text()) for p in args.cold])}}
+           if args.cold else {k: old[k] for k in ("coldStart",) if k in old}),
         "regression": old.get("regression", {"maxErrorRate": 0.01, "p95Factor": 5.0, "p95FloorMs": 100.0,
                                              "throughputFactor": 10.0}),
         "stack": old.get("stack", ""),

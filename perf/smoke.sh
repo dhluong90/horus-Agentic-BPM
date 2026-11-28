@@ -31,8 +31,15 @@ EOF
 docker compose -p "$PROJECT" --env-file "$ENVFILE" up --build --wait
 
 mkdir -p perf/results
+# A new database has no planner statistics until autovacuum's first pass, and the cached plans stay poor until then, so
+# the harness refreshes them after sign-in and at the end of each warm-up (perf/README.md, "Cold database").
+# PERF_NO_ANALYZE=1 skips that, to measure the cold first minute.
+ANALYZE_ARGS=()
+if [ -z "${PERF_NO_ANALYZE:-}" ]; then
+  ANALYZE_ARGS=(--analyze-command "docker compose -p $PROJECT --env-file $ENVFILE exec -T postgres psql -q -U postgres -d horus -c ANALYZE")
+fi
 java perf/LoadHarness.java --base "http://127.0.0.1:$PORT" --password-file secrets/demo_password --mode "$MODE" \
-  --machine "$MACHINE" --out "perf/results/$MODE-run.json"
+  ${ANALYZE_ARGS[@]+"${ANALYZE_ARGS[@]}"} --machine "$MACHINE" --out "perf/results/$MODE-run.json"
 
 if [ "$MODE" = smoke ]; then
   python3 perf/check_regression.py "perf/results/$MODE-run.json"
