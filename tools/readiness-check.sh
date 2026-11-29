@@ -46,7 +46,7 @@ run_after() {
 # Looks at the 10 latest main runs of WORKFLOW, newest first, and skips a run whose commit predates FILE or whose
 # matching jobs did not all finish (cancelled by a newer push, still running, skipped). The first run that decides
 # wins: failure when any matching job failed or timed out, success when all passed. A job outside the regex (the
-# benchmark, the nightly report) can no longer turn the verdict. Prints success | failure | none | unknown | stale.
+# benchmark, the nightly report) can no longer turn the verdict. Prints "success RUN_ID" | "failure RUN_ID" | none | unknown | stale.
 run_jobs_after() {
   [ "$HAVE_GH" = 1 ] || { echo unknown; return; }
   local add runs id sha v stale=0
@@ -58,8 +58,8 @@ run_jobs_after() {
     v=$(gh run view "$id" --json jobs -q '.jobs[] | select(.name | test("'"$3"'")) | .conclusion' 2>/dev/null | sort -u | tr '\n' ' ')
     case "$v" in
       "") continue;;
-      *failure*|*timed_out*) echo failure; return;;
-      "success ") echo success; return;;
+      *failure*|*timed_out*) echo "failure $id"; return;;
+      "success ") echo "success $id"; return;;
     esac
   done <<< "$runs"
   if [ "$stale" = 1 ]; then echo stale; else echo none; fi
@@ -294,8 +294,8 @@ else
   # conclusion also carries the nightly-only benchmark job.
   R=$(run_jobs_after $IT/TenantIsolationRestIT.java ci.yml '^Java ')
   case "$R" in
-    success) row R14 pass "$LBL" "${CHK#ok: }; ci.yml Java matrix legs on the latest decided main run: success";;
-    failure) row R14 fail "$LBL" "ci.yml Java matrix leg failed on the latest decided main run";;
+    success*) row R14 pass "$LBL" "${CHK#ok: }; ci.yml Java matrix legs, main run ${R#success }: success";;
+    failure*) row R14 fail "$LBL" "ci.yml Java matrix leg failed, main run ${R#failure }";;
     *) row R14 pending "$LBL" "${CHK#ok: }; no completed Java matrix legs on a main run of ci.yml since the test was added ($R)";;
   esac
 fi
