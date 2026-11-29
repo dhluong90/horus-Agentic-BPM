@@ -42,6 +42,28 @@ run_after() {
     echo "${c:-none}"
   else echo stale; fi
 }
+# run_jobs_after FILE WORKFLOW JOB_REGEX: the verdict of the jobs whose name matches JOB_REGEX, not of the whole run.
+# Looks at the 10 latest main runs of WORKFLOW, newest first, and skips a run whose commit predates FILE or whose
+# matching jobs did not all finish (cancelled by a newer push, still running, skipped). The first run that decides
+# wins: failure when any matching job failed or timed out, success when all passed. A job outside the regex (the
+# benchmark, the nightly report) can no longer turn the verdict. Prints "success RUN_ID" | "failure RUN_ID" | none | unknown | stale.
+run_jobs_after() {
+  [ "$HAVE_GH" = 1 ] || { echo unknown; return; }
+  local add runs id sha v stale=0
+  add=$(git log --diff-filter=A --format=%H -1 -- "$1")
+  runs=$(gh run list --workflow="$2" --branch main --limit 10 --json databaseId,headSha -q '.[] | "\(.databaseId) \(.headSha)"' 2>/dev/null)
+  [ -z "$runs" ] && { echo none; return; }
+  while read -r id sha; do
+    if [ -z "$add" ] || ! git cat-file -e "$sha^{commit}" 2>/dev/null || ! git merge-base --is-ancestor "$add" "$sha" 2>/dev/null; then stale=1; continue; fi
+    v=$(gh run view "$id" --json jobs -q '.jobs[] | select(.name | test("'"$3"'")) | .conclusion' 2>/dev/null | sort -u | tr '\n' ' ')
+    case "$v" in
+      "") continue;;
+      *failure*|*timed_out*) echo "failure $id"; return;;
+      "success ") echo "success $id"; return;;
+    esac
+  done <<< "$runs"
+  if [ "$stale" = 1 ]; then echo stale; else echo none; fi
+}
 # item ID "label" "PRs" "workflow" "files..." : pass only if PRs merged, files exist and the latest main run succeeded
 wf_item() {
   local id="$1" label="$2" prs="$3" wf="$4" extra="$5"; shift 5
@@ -268,11 +290,13 @@ WIREPY
 fi
 if [ "${CHK%%:*}" != ok ]; then row R14 pending "$LBL" "${CHK#no: }"
 else
-  R=$(run_after $IT/TenantIsolationRestIT.java ci.yml)
+  # The isolation tests run in the Java matrix legs (job "verify"), so judge those jobs and not the whole run, whose
+  # conclusion also carries the nightly-only benchmark job.
+  R=$(run_jobs_after $IT/TenantIsolationRestIT.java ci.yml '^Java ')
   case "$R" in
-    success) row R14 pass "$LBL" "${CHK#ok: }; ci.yml latest main run: success";;
-    failure|cancelled|timed_out) row R14 fail "$LBL" "ci.yml latest main run: $R";;
-    *) row R14 pending "$LBL" "${CHK#ok: }; no main run of ci.yml since the test was added ($R)";;
+    success*) row R14 pass "$LBL" "${CHK#ok: }; ci.yml Java matrix legs, main run ${R#success }: success";;
+    failure*) row R14 fail "$LBL" "ci.yml Java matrix leg failed, main run ${R#failure }";;
+    *) row R14 pending "$LBL" "${CHK#ok: }; no completed Java matrix legs on a main run of ci.yml since the test was added ($R)";;
   esac
 fi
 

@@ -505,7 +505,10 @@ jobs:
     # Nightly and on manual dispatch only (lean mode, PD-151).
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    # A normal run takes about 2 minutes. The job limit is only a backstop: each long step has its own limit below,
+    # because a step that times out fails the job (visible), while a job that times out is cancelled and turns the
+    # whole run's conclusion to cancelled.
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
@@ -580,13 +583,17 @@ jobs:
         run: python3 tools/test_benchmark_report.py -v
 
       - name: Build the benchmarks
+        # The upstream modules' tests run in the verify matrix; here they only have to be built. With tests this step
+        # took 18 minutes on a dispatch run (16 modules, Testcontainers included) and used up the job limit.
+        timeout-minutes: 10
         run: |
-          tools/mvn-retry.sh -B -ntp install -pl examples/rule-engine-benchmarks -am -Dcockpit.bundle.skip=true
+          tools/mvn-retry.sh -B -ntp install -DskipTests -pl examples/rule-engine-benchmarks -am -Dcockpit.bundle.skip=true
           tools/mvn-retry.sh -B -ntp -q -pl examples/rule-engine-benchmarks \
             org.apache.maven.plugins:maven-dependency-plugin:3.11.0:build-classpath \
             -Dmdep.includeScope=runtime -Dmdep.outputFile=target/classpath.txt
 
       - name: Run JMH
+        timeout-minutes: 12
         working-directory: examples/rule-engine-benchmarks
         run: java -cp "target/classes:$(cat target/classpath.txt)" org.openjdk.jmh.Main -rf json -rff target/jmh-result.json
 
