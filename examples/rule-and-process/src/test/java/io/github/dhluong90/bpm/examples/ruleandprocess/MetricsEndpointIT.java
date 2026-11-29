@@ -25,6 +25,9 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
         "HORUS_DEMO_PASSWORD=it-pass",
         "management.endpoints.web.exposure.include=health,prometheus",
         "management.server.port=0",
+        // Spring Boot 3.5's test support switches metrics export off in a @SpringBootTest; a scrape needs it on
+        "management.defaults.metrics.export.enabled=true",
+        "management.prometheus.metrics.export.enabled=true",
         "horus.bpm.processes.metrics.gauge-refresh=PT1S"})
 @ActiveProfiles("dev")
 @Testcontainers
