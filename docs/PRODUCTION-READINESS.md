@@ -41,7 +41,7 @@ Statuses: **pass** (evidence on `main`), **pending** (work or evidence missing),
 | D2 | Pilot SLA at about half of the measurements: rule evaluation 2,000/s at p95 under 20 ms; process start 100/s at p95 under 250 ms; RPO 1 minute, RTO 5 minutes. The pilot keeps all history | R7, R15 | decided |
 | D3 | Tomcat exception extended to 2027-01-10; upgrade after the pilot, before that date | R10 (the same item, counted once) | decided |
 
-The other decisions of 30 Nov (D4 to D7) are in [decisions.md](product/decisions.md) (PD-154 to PD-158): the tag v1.1.0 only when the gate reads ready and on the owner's explicit order; the encryption residual risks accepted for the pilot, with a variable review at kickoff; six follow-up issues; sign-off conditional on the gate. The sign-off row below stays empty until the owner orders the tag.
+The other decisions of 30 Nov (D4 to D7) are in [decisions.md](product/decisions.md) (PD-157 to PD-159): the tag v1.1.0 only when the gate reads ready and on the owner's explicit order; the encryption residual risks accepted for the pilot, with a variable review at kickoff; six follow-up issues; sign-off conditional on the gate. The sign-off row below stays empty until the owner orders the tag.
 
 ## Sign-off
 

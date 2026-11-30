@@ -4230,7 +4230,7 @@ Application-level encryption of variables is a post-1.0 roadmap item (issue #594
 |---|---|
 | Date | 2026-11-30 |
 | Question | Which environment runs the 72-hour soak and the pilot? |
-| Raised by | Delivery lead, from the production-readiness gate |
+| Raised by | Maintainers, from the production-readiness gate |
 | Decision | Product owner decision (2026-11-30). |
 
 **Decision.**
@@ -4247,7 +4247,7 @@ The pilot deploys with Docker Compose on virtual machines. Helm comes later, whe
 |---|---|
 | Date | 2026-11-30 |
 | Question | Which SLA figures does the pilot promise? |
-| Raised by | Delivery lead, from the production-readiness gate |
+| Raised by | Maintainers, from the production-readiness gate |
 | Decision | Product owner decision (2026-11-30). |
 
 **Decision.**
@@ -4267,7 +4267,7 @@ The pilot deploys with Docker Compose on virtual machines. Helm comes later, whe
 |---|---|
 | Date | 2026-11-30 |
 | Question | Extend the exception in `.grype.yaml`, or upgrade now? |
-| Raised by | Delivery lead, from the production-readiness gate |
+| Raised by | Maintainers, from the production-readiness gate |
 | Decision | Product owner decision (2026-11-30). |
 
 **Decision.**
@@ -4283,7 +4283,7 @@ The exception is extended 30 days, to 2027-01-10. The Tomcat and Spring Boot upg
 |---|---|
 | Date | 2026-11-30 |
 | Question | When and how is the pilot release tagged? |
-| Raised by | Delivery lead, from the production-readiness gate |
+| Raised by | Maintainers, from the production-readiness gate |
 | Decision | Product owner decision (2026-11-30). |
 
 **Decision.**
@@ -4299,7 +4299,7 @@ The pilot release is tagged v1.1.0, only once the readiness gate reads ready and
 |---|---|
 | Date | 2026-11-30 |
 | Question | Which residual risks of variable encryption does the pilot accept? |
-| Raised by | Delivery lead, from the production-readiness gate |
+| Raised by | Maintainers, from the production-readiness gate |
 | Decision | Product owner decision (2026-11-30). |
 
 **Decision.**
@@ -4320,12 +4320,12 @@ Condition: the pilot kickoff includes a review with the bank of which variables 
 |---|---|
 | Date | 2026-11-30 |
 | Question | What follows the pilot decisions, and who signs off? |
-| Raised by | Delivery lead, from the production-readiness gate |
+| Raised by | Maintainers, from the production-readiness gate |
 | Decision | Product owner decision (2026-11-30). |
 
 **Decision.**
 - D6: six follow-up issues are opened: history retention setting (1.2), Tomcat and Spring Boot upgrade due 2027-01-10, Compose-to-Helm production guide, pilot kickoff variable-encryption review checklist, penetration test (1.2, R9), and the pilot VM install guide with the SLA figures.
-- D7: sign-off is conditional. When the gate reports ready, the team reports to the owner, and he orders the tag.
+- D7: sign-off is conditional. When the gate reports ready, the maintainers report to the product owner, and he orders the tag.
 
 **Consequences.**
 - Existing issues are reused where they cover the item: #653 (upgrade) and #660 (penetration test).

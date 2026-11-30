@@ -159,7 +159,7 @@ wf_item R8 "Release gate: SBOM and signature (#664)" "677" release.yml "PR 677 m
 # R9 Penetration test, moved to 1.2 after the pilot (owner decision, 28 Nov)
 row R9 deferred "Penetration test" "deferred by owner to 1.2, after the pilot (28 Nov)"
 
-# R10 Tomcat CVE exception (owner decision D3, PD-157): extended to 2027-01-10; the expiry is read from .grype.yaml
+# R10 Tomcat CVE exception (owner decision D3, PD-156): extended to 2027-01-10; the expiry is read from .grype.yaml
 LIMIT=2027-01-10
 EXP=$(grep -E '^ *\{"vulnerability"' .grype.yaml 2>/dev/null | grep -oE 'expires [0-9]{4}-[0-9]{2}-[0-9]{2}' | head -1 | cut -d' ' -f2)
 if [ -z "$EXP" ]; then row R10 pass "Tomcat CVE exception (D3)" "no exception in .grype.yaml"
@@ -168,7 +168,7 @@ else
   if [ "$DAYS" -lt 0 ]; then row R10 fail "Tomcat CVE exception (D3)" "EXPIRED $EXP"
   elif [ "$EXP" \> "$LIMIT" ]; then row R10 pending "Tomcat CVE exception (D3)" "expires $EXP, later than the $LIMIT the owner approved"
   elif [ "$EXP" \< "$LIMIT" ]; then row R10 pending "Tomcat CVE exception (D3)" "expires $EXP; the owner extended it to $LIMIT, .grype.yaml not yet updated"
-  else row R10 pass "Tomcat CVE exception (D3)" "extended to $EXP by the owner (PD-157); upgrade due before then (#653)"; fi
+  else row R10 pass "Tomcat CVE exception (D3)" "extended to $EXP by the owner (PD-156); upgrade due before then (#653)"; fi
 fi
 
 # R11 DB application role must not own the tables (issue #700)
