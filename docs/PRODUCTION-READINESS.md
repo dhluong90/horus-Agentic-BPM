@@ -15,31 +15,33 @@ Statuses: **pass** (evidence on `main`), **pending** (work or evidence missing),
 
 ## Items
 
-| Id | Item | Evidence | Status on 28 Nov 2026 |
+| Id | Item | Evidence | Status on 30 Nov 2026 |
 |---|---|---|---|
 | R1 | Load baselines (#656) | PR #680, `perf/baseline.json`, workflow `perf-smoke.yml`. `perf/baseline.json` holds three runs and their median; the gate recomputes the median and checks it against `perf/check_regression.py` | pending until `perf-smoke.yml` has a run on `main` |
 | R2 | Upgrade from 1.0.0 (#658) | PR #683, workflow `upgrade-test.yml`; legacy seal scope in PR #692 | pending until #692 is merged |
 | R3 | Backup and DR drill (#657) | PR #690, [DISASTER-RECOVERY.md](DISASTER-RECOVERY.md), workflow `dr-drill.yml`. Latest drill (28 Nov 2026, after #704): RPO 11.3 s, RTO 14.9 s, recorded in the doc; needs a `dr-drill.yml` run on `main` | pending |
 | R4 | Metrics, alerts, dashboards (#659) | PR #681, [OBSERVABILITY.md](OBSERVABILITY.md), workflow `observability.yml` | pass if the latest main run succeeded |
 | R5 | HA soak, short CI mode (#655) | PR #695, workflow `soak-nightly.yml`, `perf/soak/`; deterministic timer re-lease test in PR #698 | pending until #698 is merged |
-| R6 | 72-hour soak on pilot infrastructure | Needs the pilot environment (D1) | pending |
+| R6 | 72-hour soak on pilot infrastructure | Environment decided (D1): Docker Compose on VMs, see [PILOT-INSTALL-VM.md](PILOT-INSTALL-VM.md). The 72-hour run is still to do | pending |
 | R7 | Operations runbook (#661) and support policy (#662) | PR #697 (`wiki/Operations-Runbook.md`), PR #696 (`wiki/Support-and-Versioning-Policy.md`) | pending until both are merged |
 | R8 | Release gate: SBOM and signature | PR #677, `tools/release/verify-release-attestations.sh`, workflow `release.yml`; the script checks the files and the latest run, the release job verifies the attestations | pending until `release.yml` has a run on `main` |
 | R9 | Penetration test | Moved to 1.2, after the pilot (owner decision, 28 Nov 2026) | deferred |
-| R10 | Tomcat CVE exception (decision D3) | `.grype.yaml` entry expires 2026-12-11; the owner decides on extension | decision |
+| R10 | Tomcat CVE exception (decision D3) | Owner extended the exception 30 days, to 2027-01-10 (D3); the Tomcat and Spring Boot upgrade follows the pilot and lands before that date (#653). The row passes when `.grype.yaml` expires on 2027-01-10 | pending until `.grype.yaml` shows 2027-01-10 |
 | R11 | The database application role does not own the tables (#700) | PR #704: `TwoRoleDatabaseIT`, `deploy/postgres/app-role-grants.sql`, [Operations-Runbook](../wiki/Operations-Runbook.md#database-roles). The role check refuses the start outside dev (`HORUS-DB-ROLE-001`); the owner password goes only to the migration step | pending until #704 is merged |
 | R12 | Secrets and key rotation | [SECRETS-AND-KEY-ROTATION.md](SECRETS-AND-KEY-ROTATION.md): seal keyring (#644, #692), variable-encryption keyring (#703), database owner and application credentials (#704), OTLP endpoint credentials | pass |
 | R13 | Rollback of a bad release | Forward-only migrations, so the drill restores the backup taken before the upgrade: `tools/upgrade-test/rollback_test.py`, run by `upgrade-test.yml`; outcome in [DISASTER-RECOVERY.md](DISASTER-RECOVERY.md#roll-back-a-bad-release) (the old images on an upgraded database start but cannot approve) | pending until `upgrade-test.yml` has run on `main` since the drill was added |
 | R14 | Multi-tenant isolation test result | `TenantIsolationRestIT` (rules, decisions, processes, tasks, incidents, both directions, tenant header), plus the engine, host and cockpit tests the gate lists and checks by name; no isolation gap found | pending until `ci.yml` has run on `main` since the test was added |
-| R15 | Audit and retention configuration | [AUDIT-AND-RETENTION.md](AUDIT-AND-RETENTION.md): what is audited, immutability, retention options, the drop procedure. Retention figures are to be decided by the maintainers (D2) | decision |
+| R15 | Audit and retention configuration | [AUDIT-AND-RETENTION.md](AUDIT-AND-RETENTION.md): what is audited, immutability, retention options, the drop procedure. The pilot keeps all history; the `history.retention` setting is built in 1.2 (D2) | pass |
 
-## Open owner decisions
+## Owner decisions
 
-| Id | Decision | Gates |
-|---|---|---|
-| D1 | Pilot infrastructure: which environment runs the 72-hour soak and the pilot | R6 |
-| D2 | SLA, LTS and retention figures in the support and versioning policy | R7, R15 |
-| D3 | Extend the Tomcat exception past 2026-12-11, or upgrade when a fixed release exists | R10 (the same item, counted once) |
+| Id | Decision (30 Nov 2026) | Gates | Status |
+|---|---|---|---|
+| D1 | The pilot deploys with Docker Compose on VMs; Helm comes with a production customer ([PILOT-INSTALL-VM.md](PILOT-INSTALL-VM.md)) | R6 | decided |
+| D2 | Pilot SLA at about half of the measurements: rule evaluation 2,000/s at p95 under 20 ms; process start 100/s at p95 under 250 ms; RPO 1 minute, RTO 5 minutes. The pilot keeps all history | R7, R15 | decided |
+| D3 | Tomcat exception extended to 2027-01-10; upgrade after the pilot, before that date | R10 (the same item, counted once) | decided |
+
+The other decisions of 30 Nov (D4 to D7) are in [decisions.md](product/decisions.md) (PD-154 to PD-158): the tag v1.1.0 only when the gate reads ready and on the owner's explicit order; the encryption residual risks accepted for the pilot, with a variable review at kickoff; six follow-up issues; sign-off conditional on the gate. The sign-off row below stays empty until the owner orders the tag.
 
 ## Sign-off
 
@@ -47,4 +49,4 @@ Statuses: **pass** (evidence on `main`), **pending** (work or evidence missing),
 |---|---|---|
 | Product owner | | |
 
-Update the table above and the script together when an item changes. Record the owner's decision on D1 to D3 in the pull request that closes the item.
+Update the table above and the script together when an item changes. The owner's decisions D1 to D7 are recorded in [decisions.md](product/decisions.md).

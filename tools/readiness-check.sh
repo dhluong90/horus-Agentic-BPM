@@ -145,7 +145,7 @@ wf_item R4 "Metrics, alerts, dashboards (#659, PR 681)" "681" observability.yml 
 wf_item R5 "HA soak, CI mode (#655, PRs 695, 698)" "695 698" soak-nightly.yml "PRs merged" perf/soak
 
 # R6 72-hour soak on pilot infrastructure
-row R6 pending "72-hour soak on pilot infrastructure" "needs the pilot environment the owner chooses (D1)"
+row R6 pending "72-hour soak on pilot infrastructure" "environment decided (D1, PD-154: Docker Compose on VMs, docs/PILOT-INSTALL-VM.md); the 72-hour run is still to do"
 
 # R7 Runbook (#661, PR 697) and support policy (#662, PR 696): document existence, no workflow
 MISSING=""; S=$(prs_state "697 696")
@@ -159,13 +159,16 @@ wf_item R8 "Release gate: SBOM and signature (#664)" "677" release.yml "PR 677 m
 # R9 Penetration test, moved to 1.2 after the pilot (owner decision, 28 Nov)
 row R9 deferred "Penetration test" "deferred by owner to 1.2, after the pilot (28 Nov)"
 
-# R10 Tomcat CVE exception (owner decision D3): the expiry is read from .grype.yaml
+# R10 Tomcat CVE exception (owner decision D3, PD-157): extended to 2027-01-10; the expiry is read from .grype.yaml
+LIMIT=2027-01-10
 EXP=$(grep -E '^ *\{"vulnerability"' .grype.yaml 2>/dev/null | grep -oE 'expires [0-9]{4}-[0-9]{2}-[0-9]{2}' | head -1 | cut -d' ' -f2)
 if [ -z "$EXP" ]; then row R10 pass "Tomcat CVE exception (D3)" "no exception in .grype.yaml"
 else
   DAYS=$(python3 -c "import datetime,sys;print((datetime.date.fromisoformat(sys.argv[1])-datetime.date.today()).days)" "$EXP")
-  if [ "$DAYS" -lt 0 ]; then row R10 decision "Tomcat CVE exception (D3)" "EXPIRED $EXP; owner decides on extension"
-  else row R10 decision "Tomcat CVE exception (D3)" "expires $EXP ($DAYS days); owner decides on extension"; fi
+  if [ "$DAYS" -lt 0 ]; then row R10 fail "Tomcat CVE exception (D3)" "EXPIRED $EXP"
+  elif [ "$EXP" \> "$LIMIT" ]; then row R10 pending "Tomcat CVE exception (D3)" "expires $EXP, later than the $LIMIT the owner approved"
+  elif [ "$EXP" \< "$LIMIT" ]; then row R10 pending "Tomcat CVE exception (D3)" "expires $EXP; the owner extended it to $LIMIT, .grype.yaml not yet updated"
+  else row R10 pass "Tomcat CVE exception (D3)" "extended to $EXP by the owner (PD-157); upgrade due before then (#653)"; fi
 fi
 
 # R11 DB application role must not own the tables (issue #700)
@@ -300,13 +303,13 @@ else
   esac
 fi
 
-# R15 Audit and retention configuration: documented, but the retention figures are the owner's decision D2
-if have_files docs/AUDIT-AND-RETENTION.md; then row R15 decision "Audit and retention configuration" "docs/AUDIT-AND-RETENTION.md written; retention figures wait for D2"
-else row R15 pending "Audit and retention configuration" "missing:$MISSING; tied to D2 (retention)"; fi
+# R15 Audit and retention configuration: documented; D2 (PD-155): the pilot keeps all history, history.retention comes in 1.2
+if have_files docs/AUDIT-AND-RETENTION.md; then row R15 pass "Audit and retention configuration" "docs/AUDIT-AND-RETENTION.md; pilot keeps all history, history.retention built in 1.2 (D2)"
+else row R15 pending "Audit and retention configuration" "missing:$MISSING"; fi
 
 # Owner decisions that are not an item above (D3 is R10 and is not counted twice)
-row D1 decision "Pilot infrastructure (D1)" "owner chooses the environment (gates R6)"
-row D2 decision "SLA, LTS and retention in the policy (D2)" "owner approves the figures in the support policy"
+row D1 pass "Pilot infrastructure (D1)" "Docker Compose on VMs (PD-154); Helm later; docs/PILOT-INSTALL-VM.md"
+row D2 pass "SLA, LTS and retention in the policy (D2)" "owner set the pilot figures (PD-155); see docs/PILOT-INSTALL-VM.md"
 
 # Sign-off: the doc's sign-off table must have a name and a date
 SIGNED=$(python3 - <<'PY'

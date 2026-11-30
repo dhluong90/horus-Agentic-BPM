@@ -4223,3 +4223,110 @@ Application-level encryption of variables is a post-1.0 roadmap item (issue #594
 - Hosts are advised in deployment and configuration documentation to encrypt the database and disks, limit database access to the application role, and keep secrets out of process variables.
 
 **Follow-ups.** Security team: document the control in the deployment guide. Architect: open the post-1.0 issue.
+
+### PD-154 The pilot deploys with Docker Compose on VMs (D1)
+
+| Field | Value |
+|---|---|
+| Date | 2026-11-30 |
+| Question | Which environment runs the 72-hour soak and the pilot? |
+| Raised by | Delivery lead, from the production-readiness gate |
+| Decision | Product owner decision (2026-11-30). |
+
+**Decision.**
+The pilot deploys with Docker Compose on virtual machines. Helm comes later, when there is a production customer.
+
+**Consequences.**
+- The install steps are in [PILOT-INSTALL-VM.md](../PILOT-INSTALL-VM.md).
+- The 72-hour soak (R6) runs on this setup.
+- A Compose-to-Helm production guide is opened as an issue.
+
+### PD-155 Pilot SLA figures, retention and recovery targets (D2)
+
+| Field | Value |
+|---|---|
+| Date | 2026-11-30 |
+| Question | Which SLA figures does the pilot promise? |
+| Raised by | Delivery lead, from the production-readiness gate |
+| Decision | Product owner decision (2026-11-30). |
+
+**Decision.**
+- Rule evaluation: 2,000 per second at p95 under 20 ms.
+- Process start: 100 per second at p95 under 250 ms.
+- Recovery point objective 1 minute, recovery time objective 5 minutes.
+- Measured basis: rule evaluation about 4,000 per second at p95 8.6 ms; process start 279 per second at p95 113 ms (cold start 89 per second at p95 408 ms); disaster recovery drill RPO 11 s and RTO 15 s. The figures are set at about half of the measurements.
+- History retention (`history.retention`) is built in 1.2. The pilot keeps all history.
+
+**Consequences.**
+- The figures go into the support policy and [PILOT-INSTALL-VM.md](../PILOT-INSTALL-VM.md).
+- R15 passes with this decision; the retention setting is an issue for 1.2.
+
+### PD-156 Extend the Tomcat CVE exception to 2027-01-10 (D3)
+
+| Field | Value |
+|---|---|
+| Date | 2026-11-30 |
+| Question | Extend the exception in `.grype.yaml`, or upgrade now? |
+| Raised by | Delivery lead, from the production-readiness gate |
+| Decision | Product owner decision (2026-11-30). |
+
+**Decision.**
+The exception is extended 30 days, to 2027-01-10. The Tomcat and Spring Boot upgrade happens after the pilot starts, before that date.
+
+**Consequences.**
+- `.grype.yaml` is updated to expire on 2027-01-10 (R10 passes once it does).
+- The upgrade is tracked in #653 with the due date.
+
+### PD-157 The pilot release is tagged v1.1.0 only on the owner's order (D4)
+
+| Field | Value |
+|---|---|
+| Date | 2026-11-30 |
+| Question | When and how is the pilot release tagged? |
+| Raised by | Delivery lead, from the production-readiness gate |
+| Decision | Product owner decision (2026-11-30). |
+
+**Decision.**
+The pilot release is tagged v1.1.0, only once the readiness gate reads ready and on the owner's explicit order. Nobody tags before that.
+
+**Consequences.**
+- No tag is created by this decision.
+- The sign-off row in the readiness page stays empty until the owner orders the tag.
+
+### PD-158 Accept the encryption residual risks for the pilot (D5)
+
+| Field | Value |
+|---|---|
+| Date | 2026-11-30 |
+| Question | Which residual risks of variable encryption does the pilot accept? |
+| Raised by | Delivery lead, from the production-readiness gate |
+| Decision | Product owner decision (2026-11-30). |
+
+**Decision.**
+The pilot accepts three residual risks:
+- variable encryption is opt-in;
+- fields needed for queries stay unsealed: business key, correlation keys, event names, the idempotency request hash and error text;
+- published events leave the engine.
+
+Condition: the pilot kickoff includes a review with the bank of which variables to encrypt.
+
+**Consequences.**
+- The pilot guide documents the review and the three risks.
+- A kickoff checklist for the review is an issue.
+
+### PD-159 Follow-up issues and conditional sign-off (D6, D7)
+
+| Field | Value |
+|---|---|
+| Date | 2026-11-30 |
+| Question | What follows the pilot decisions, and who signs off? |
+| Raised by | Delivery lead, from the production-readiness gate |
+| Decision | Product owner decision (2026-11-30). |
+
+**Decision.**
+- D6: six follow-up issues are opened: history retention setting (1.2), Tomcat and Spring Boot upgrade due 2027-01-10, Compose-to-Helm production guide, pilot kickoff variable-encryption review checklist, penetration test (1.2, R9), and the pilot VM install guide with the SLA figures.
+- D7: sign-off is conditional. When the gate reports ready, the team reports to the owner, and he orders the tag.
+
+**Consequences.**
+- Existing issues are reused where they cover the item: #653 (upgrade) and #660 (penetration test).
+- The tag follows PD-157.
