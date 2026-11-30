@@ -13,6 +13,7 @@ The engines are libraries, not servers. Everything they keep is in your PostgreS
 | Give the application a database role that cannot switch off the audit triggers | [Database roles](#database-roles) |
 | Back up, restore, or size the recovery time | [Backup, restore and recovery](#backup-restore-and-recovery) |
 | Back up, rotate or recover the seal key | [Seal key custody](#seal-key-custody) |
+| Install the pilot on a VM with Docker Compose | [Pilot install on a VM](https://github.com/dhluong90/horus-Agentic-BPM/blob/main/docs/PILOT-INSTALL-VM.md) |
 | Move from 1.0.0 to a later release | [Upgrade to a later release](#upgrade-to-a-later-release) |
 | Size a deployment | [Load baselines](#load-baselines) |
 | Find every secret and how it rotates | [Secrets and key rotation](https://github.com/dhluong90/horus-Agentic-BPM/blob/main/docs/SECRETS-AND-KEY-ROTATION.md) |
